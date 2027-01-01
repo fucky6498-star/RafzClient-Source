@@ -1,0 +1,68 @@
+name: Build RafzClient (auto-extract zip)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Accept Android SDK licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Extract zip kalau ada
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          if [ -n "$ZIP" ]; then
+            echo "Extract $ZIP"
+            unzip -q -o "$ZIP" -d extracted
+            if [ -d extracted/RafzClient-Source ]; then
+              cp -r extracted/RafzClient-Source/. .
+            elif [ -d extracted/LeviBedrockClient ]; then
+              cp -r extracted/LeviBedrockClient/. .
+            elif [ -d extracted/app ]; then
+              cp -r extracted/. .
+            else
+              cp -r extracted/. .
+            fi
+          fi
+          echo "--- root ---"
+          ls -la
+
+      - name: Set local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Fix gradlew
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+          sed -i 's/\r$//' gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RafzClient-debug
+          path: app/build/outputs/apk/debug/*.apk
