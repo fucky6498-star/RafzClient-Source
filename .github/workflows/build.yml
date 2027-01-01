@@ -11,6 +11,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      GRADLE_OPTS: -Dorg.gradle.java.home=/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.14-7/x64
 
     steps:
       - uses: actions/checkout@v4
@@ -21,11 +22,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up JDK 8 (buat relay submodule)
+      - name: Set up JDK 8 (toolchain relay)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '8'
+
+      - name: Force JAVA_HOME to JDK 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> $GITHUB_ENV
+          echo "PATH=$JAVA_HOME_17_X64/bin:$PATH" >> $GITHUB_ENV
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
@@ -61,6 +67,20 @@ jobs:
 
       - name: Set local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Configure Gradle toolchain
+        run: |
+          echo "org.gradle.java.installations.auto-detect=true" >> gradle.properties
+          echo "org.gradle.java.installations.auto-download=false" >> gradle.properties
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME_8_X64" >> gradle.properties
+          cat gradle.properties
+
+      - name: Verify java version
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "JDK 17: $JAVA_HOME_17_X64"
+          echo "JDK 8: $JAVA_HOME_8_X64"
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
