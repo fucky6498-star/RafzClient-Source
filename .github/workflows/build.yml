@@ -21,6 +21,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up JDK 8 (buat relay submodule)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
@@ -55,15 +61,6 @@ jobs:
 
       - name: Set local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      - name: Verify files before build
-        run: |
-          echo "=== root ==="
-          ls -la
-          echo "=== app/ ==="
-          ls -la app/
-          echo "=== buildKey.jks ==="
-          ls -la buildKey.jks || true
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
