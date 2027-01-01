@@ -69,9 +69,15 @@ jobs:
 
       - name: Configure Gradle toolchain
         run: |
-          echo "org.gradle.java.installations.auto-detect=true" >> gradle.properties
-          echo "org.gradle.java.installations.auto-download=false" >> gradle.properties
-          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME_8_X64" >> gradle.properties
+          # pastiin gradle.properties diakhiri newline
+          if [ -f gradle.properties ] && [ -n "$(tail -c1 gradle.properties)" ]; then
+            echo "" >> gradle.properties
+          fi
+          printf '\norg.gradle.java.installations.auto-detect=true\n' >> gradle.properties
+          printf 'org.gradle.java.installations.auto-download=false\n' >> gradle.properties
+          printf 'org.gradle.java.installations.paths=%s,%s\n' "$JAVA_HOME_17_X64" "$JAVA_HOME_8_X64" >> gradle.properties
+          echo "--- gradle.properties ---"
+          cat gradle.properties
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
