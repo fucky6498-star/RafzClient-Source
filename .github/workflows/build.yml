@@ -1,4 +1,4 @@
-name: Build RafzClient (auto-extract zip)
+name: Build RafzClient
 
 on:
   push:
@@ -28,21 +28,19 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
 
-      - name: Extract zip kalau ada
+      - name: Extract zip
         run: |
           ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          echo "ZIP=$ZIP"
           if [ -n "$ZIP" ]; then
-            echo "Extract $ZIP"
             unzip -q -o "$ZIP" -d extracted
-            if [ -d extracted/RafzClient-Source ]; then
-              cp -r extracted/RafzClient-Source/. .
-            elif [ -d extracted/LeviBedrockClient ]; then
-              cp -r extracted/LeviBedrockClient/. .
-            elif [ -d extracted/app ]; then
-              cp -r extracted/. .
-            else
-              cp -r extracted/. .
-            fi
+          fi
+          if [ -d extracted/RafzClient-Source ]; then
+            cp -r extracted/RafzClient-Source/. .
+          elif [ -d extracted/app ]; then
+            cp -r extracted/. .
+          else
+            cp -r extracted/. .
           fi
           echo "--- root ---"
           ls -la
@@ -59,7 +57,7 @@ jobs:
           sed -i 's/\r$//' gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
